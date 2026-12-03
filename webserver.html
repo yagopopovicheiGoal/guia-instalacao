@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<link rel="icon" type="image/png" href="marca/favicon-64.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Webserver do Gateway iG9K · Guia iGoal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Simulador do webserver: palco (gateway → Wi-Fi → navegador → webserver) à esquerda, roteiro de passos à direita. Mesmo visual do guia. */
+:root{
+  --bg:#08131E; --surface:#0E1E2D; --panel-2:#13283B; --line:#1F3A52; --line-2:#2D5273;
+  --ink:#E7EEF4; --muted:#8DA3B5; --accent:#C6F68D; --warn:#F2C14E; --bad:#FF8A75;
+  --ws-side:#1F2A36; --ws-side-2:#2A3644; --ws-blue:#0B4F8A;
+  --font-display:"Rajdhani","Arial Narrow",sans-serif;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font-family:var(--font-body);font-size:15px;line-height:1.45}
+button,input,select{font:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding:24px 16px 40px;display:grid;gap:16px}
+.eyebrow{font-family:var(--font-display);font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);font-size:13px}
+h1{font-family:var(--font-display);font-weight:700;font-size:clamp(26px,3.6vw,40px);line-height:1;margin:6px 0 6px;text-wrap:balance}
+.sub{margin:0;color:var(--muted);font-size:14px;max-width:75ch}
+.hlogo{display:block;height:34px;width:auto;margin-bottom:18px}
+.ebar{display:none;justify-content:space-between;align-items:center;gap:12px}
+.ebar a{color:var(--muted);font-size:13px;text-decoration:none}
+.ebar a:hover{color:var(--ink)}
+html.embed .hlogo{display:none}
+html.embed .wrap{padding-block:14px 20px;gap:12px}
+html.embed .ebar{display:flex}
+html.inhome .ebar{display:none}
+html.inhome .wrap{padding:4px 0 8px}
+html.embed header .eyebrow{display:none}
+html.embed h1{font-size:clamp(22px,2.6vw,30px);margin:0 0 4px}
+
+/* trilhas */
+.trilhas{display:flex;gap:8px;flex-wrap:wrap}
+.trilhas button{all:unset;cursor:pointer;border:1px solid var(--line-2);border-radius:999px;padding:7px 14px;font-weight:600;font-size:14px;color:var(--ink);display:inline-flex;gap:8px;align-items:center}
+.trilhas button .n{font-family:var(--font-mono);color:var(--accent);font-size:12px}
+.trilhas button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#08131E}
+.trilhas button[aria-pressed=true] .n{color:#0B2A44}
+.trilhas button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.modo{margin-left:auto;display:inline-flex;gap:3px;padding:3px;border:1px solid var(--line-2);border-radius:999px;background:var(--panel-2)}
+.modo button{all:unset;cursor:pointer;border-radius:999px;padding:5px 14px;font-weight:600;font-size:13px;color:var(--ink)}
+.modo button[aria-pressed=true]{background:var(--ink);color:#08131E}
+.modo button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.vid{width:100%;max-width:900px;border-radius:10px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.45);background:#000}
+.vid video{display:block;width:100%;height:auto}
+.caps li{cursor:pointer;grid-template-columns:46px 1fr}
+.caps li .k{width:auto;height:auto;min-width:42px;border-radius:5px;padding:1px 4px}
+.caps li:hover{border-color:var(--line-2)}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+@media (max-width:960px){.app{grid-template-columns:1fr}}
+.stage{position:relative;min-height:560px;border:1px solid var(--line);border-radius:12px;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 40%,#1c3348 0%,#0E1E2D 60%,#0a1825 100%);padding:18px;display:grid;place-items:center}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:14px;position:sticky;top:10px}
+h2{font-family:var(--font-display);font-size:15px;margin:0;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+
+/* passos */
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.steps li{display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start;padding:8px 10px;border-radius:8px;border:1px solid transparent;color:var(--muted)}
+.steps li .k{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:600 12px var(--font-mono);border:1px solid var(--line-2);color:var(--muted)}
+.steps li b{display:block;color:var(--ink);font-weight:600;font-size:14px}
+.steps li .d{font-size:13px;display:none}
+.steps li.cur{border-color:var(--accent);background:rgba(198,246,141,.06)}
+.steps li.cur .k{border-color:var(--accent);color:var(--accent)}
+.steps li.cur .d{display:block;color:#c3d1dc}
+.steps li.ok .k{background:var(--accent);border-color:var(--accent);color:#08131E}
+.steps li.ok b{color:var(--muted);font-weight:500}
+.steps li.opt b::after{content:" · opcional";font-weight:400;color:var(--muted);font-size:12px}
+.pbar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}.pbar i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.btn{all:unset;cursor:pointer;border:1px solid var(--line-2);border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600;color:var(--ink)}
+.btn:hover{border-color:var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#08131E}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.help{border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:10px 12px;background:var(--panel-2);font-size:13.5px;color:#c3d1dc;min-height:64px}
+.help b{color:var(--ink)}
+.done{border:1px solid var(--accent);border-radius:8px;padding:12px;background:rgba(198,246,141,.08);font-size:14px}
+.done b{color:var(--accent);font-family:var(--font-display);font-size:18px;letter-spacing:.04em;display:block}
+
+/* realce do próximo clique */
+.pulse{position:relative;z-index:2;animation:pulse 1.6s ease-out infinite;border-radius:6px}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(198,246,141,.75)}70%{box-shadow:0 0 0 10px rgba(198,246,141,0)}100%{box-shadow:0 0 0 0 rgba(198,246,141,0)}}
+@media (prefers-reduced-motion: reduce){.pulse{animation:none;outline:3px solid var(--accent)}}
+
+/* cena 1: gateway + etiqueta */
+.sc-gw{display:flex;gap:28px;align-items:center;flex-wrap:wrap;justify-content:center}
+.gw{width:300px;border-radius:12px;background:linear-gradient(160deg,#16314a,#0B2A44 60%,#0a2236);border:1px solid #2D5273;padding:18px 18px 16px;box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.gw .top{display:flex;justify-content:space-between;align-items:flex-start}
+.gw img{height:22px}
+.leds{display:grid;gap:5px;font:600 10px var(--font-mono);color:#8DA3B5}
+.led{display:flex;gap:6px;align-items:center}.led i{width:8px;height:8px;border-radius:50%;background:#26394a}
+.led.on i{background:#57e389;box-shadow:0 0 8px #57e389}.led.blink i{animation:blink .6s steps(2) infinite;background:#57e389}
+@keyframes blink{50%{background:#26394a;box-shadow:none}}
+.gw .mod{font:700 22px var(--font-display);letter-spacing:.06em;margin:14px 0 2px}
+.gw .st{font:600 11px var(--font-mono);color:var(--accent);min-height:16px}
+.gw .bar{height:3px;background:#26394a;border-radius:2px;margin-top:10px;overflow:hidden}.gw .bar i{display:block;height:100%;width:0;background:var(--accent)}
+.etq{width:200px;background:#f4f6f8;color:#08131E;border-radius:6px;padding:10px 12px;box-shadow:0 12px 30px rgba(0,0,0,.4);font-size:11px}
+.etq .bc{height:30px;background:repeating-linear-gradient(90deg,#08131E 0 2px,transparent 2px 4px,#08131E 4px 5px,transparent 5px 8px);margin:6px 0}
+.etq b{display:block;font:700 20px var(--font-mono);letter-spacing:.04em}
+.etq.hl{outline:3px solid var(--accent);outline-offset:3px}
+
+/* cena 2: Wi-Fi */
+.wifi{width:min(420px,100%);background:#f4f6f8;color:#08131E;border-radius:10px;box-shadow:0 20px 50px rgba(0,0,0,.45);overflow:hidden}
+.wifi .wh{display:flex;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #dfe4e9;font-weight:600}
+.wifi .wh span{font:500 12px var(--font-mono);color:#6b7a88}
+.net{all:unset;box-sizing:border-box;display:block;width:100%;padding:11px 16px;border-bottom:1px solid #e6eaee;cursor:pointer;font:500 13.5px var(--font-mono)}
+.net:hover{background:#e9eef3}.net small{float:right;color:#6b7a88;font-family:var(--font-body)}
+.net.sel{background:#dfeaf3}
+.net[aria-disabled=true]{cursor:default;opacity:.55}
+.pw{padding:10px 16px 14px;background:#dfeaf3;display:grid;gap:6px}
+.pw label{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#4a5a69}
+.pw .row{display:flex;gap:8px}
+.pw input{flex:1;border:1px solid #b9c6d2;border-radius:6px;padding:8px 10px;font-family:var(--font-mono);background:#fff;color:#08131E}
+.pw button{border:0;border-radius:6px;background:#0B2A44;color:#fff;padding:8px 14px;font-weight:600;cursor:pointer}
+.pw .err{color:#b3261e;font-size:12px}
+.wnote{font-size:12px;color:#4a5a69;padding:8px 16px}
+
+/* navegador + webserver */
+.brw,.wifi,.etq{color-scheme:light}
+.brw{width:100%;max-width:900px;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 20px 50px rgba(0,0,0,.45);color:#1b2733}
+.bbar{display:flex;gap:10px;align-items:center;background:#0B2A44;padding:8px 12px}
+.bbar .dots{display:flex;gap:5px}.bbar .dots i{width:9px;height:9px;border-radius:50%;background:#3d5a75}
+.url{flex:1;display:flex;align-items:center;gap:6px;background:#06192a;border:1px solid #2D5273;border-radius:6px;padding:4px 8px}
+.url input{flex:1;background:transparent;border:0;outline:0;color:#E7EEF4;font:500 13px var(--font-mono)}
+.url .go{border:0;background:#2D5273;color:#fff;border-radius:4px;padding:2px 8px;font-size:12px;cursor:pointer}
+.bbody{min-height:470px;display:flex}
+.bblank{flex:1;display:grid;place-items:center;color:#8a97a3;font-size:14px;padding:30px;text-align:center}
+.wsn{width:210px;flex:none;background:var(--ws-side);color:#cfd8e1;padding:14px 0}
+.wsn .lg{padding:4px 16px 14px}.wsn .lg img{height:22px}
+.wsn button{all:unset;box-sizing:border-box;display:flex;gap:10px;align-items:center;width:100%;padding:9px 16px;font-size:13px;cursor:pointer;border-left:3px solid transparent}
+.wsn button i{width:12px;height:12px;border:1.5px solid #8DA3B5;border-radius:3px;flex:none}
+.wsn button:hover{background:var(--ws-side-2)}
+.wsn button[aria-current=true]{background:var(--ws-side-2);border-left-color:var(--accent);color:#fff;font-weight:600}
+.wsn button[aria-disabled=true]{opacity:.45;cursor:not-allowed}
+.wsm{flex:1;padding:18px 22px;overflow:auto;max-height:560px;background:#f6f8fa}
+.wsm h3{margin:0 0 12px;font-size:18px;color:#0B2A44}
+.blk{background:#fff;border:1px solid #dde3e9;border-radius:6px;margin-bottom:12px}
+.blk h4{margin:0;padding:8px 12px;font-size:13px;color:#0B4F8A;background:#eef3f7;border-bottom:1px solid #dde3e9;display:flex;justify-content:space-between;align-items:center}
+.blk h4 em{font-style:normal;font-weight:500;color:#6b7a88;font-size:11.5px}
+.fr{display:grid;grid-template-columns:150px minmax(0,240px) auto;gap:10px;align-items:center;padding:6px 12px;font-size:13px}
+.fr label{color:#4a5a69}
+.fr input[type=text],.fr input[type=password],.fr select,.fr .ro{border:1px solid #c9d3dc;border-radius:4px;padding:5px 8px;font:500 12.5px var(--font-mono);background:#fff;color:#1b2733;width:100%}
+.fr .ro{background:#f1f4f7}
+.fr input:disabled,.fr select:disabled{background:#eef1f4;color:#9aa6b1}
+.fr input[type=checkbox]{width:16px;height:16px;accent-color:#0B2A44}
+.fr input.bad{border-color:#d33}
+.fr .q{all:unset;cursor:pointer;width:18px;height:18px;border-radius:50%;border:1px solid #9aa6b1;color:#6b7a88;font:600 11px var(--font-body);display:grid;place-items:center}
+.fr .q:hover,.fr .q:focus-visible{border-color:#0B4F8A;color:#0B4F8A}
+.stt{display:inline-flex;align-items:center;gap:6px;font-weight:600}.stt i{width:9px;height:9px;border-radius:50%}
+.stt.g i{background:#2a9d55}.stt.r i{background:#d33}.stt.n i{background:#9aa6b1}
+.fr .ssw{display:flex;gap:6px}.fr .ssw input{flex:1;min-width:0}.scan{flex:none;white-space:nowrap;color:#1b2733;border:1px solid #c9d3dc;background:#fff;border-radius:4px;padding:4px 8px;font-size:12px;cursor:pointer}
+.slist{margin:0 12px 8px 162px;border:1px solid #c9d3dc;border-radius:4px;background:#fff;max-width:240px}
+.slist button{all:unset;box-sizing:border-box;display:flex;justify-content:space-between;width:100%;padding:5px 8px;font:500 12px var(--font-mono);cursor:pointer}
+.slist button:hover{background:#eef3f7}.slist small{color:#6b7a88;font-family:var(--font-body)}
+.save{display:flex;justify-content:flex-end;gap:10px;align-items:center;padding:10px 12px}
+.save button{border:0;background:#0B2A44;color:#fff;border-radius:5px;padding:8px 22px;font-weight:600;cursor:pointer}
+.toast{margin:0 12px 10px;padding:8px 12px;border-radius:5px;font-size:13px}
+.toast.ok{background:#e3f4e9;color:#1d6b3a;border:1px solid #a6d9b8}
+.toast.bad{background:#fdecea;color:#9b231a;border:1px solid #f1b3ad}
+.resumo{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 12px 12px}
+.resumo div{border:1px solid #dde3e9;border-radius:6px;padding:8px 10px;font-size:12px;background:#fff}
+.resumo b{display:block;font-size:13px;color:#0B2A44}
+.resumo code{font:600 12px var(--font-mono);color:#1b2733}
+@media (max-width:700px){.wsn{width:150px}.fr{grid-template-columns:110px 1fr auto}.slist{margin-left:12px}.resumo{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="ebar" id="ebar"><span class="eyebrow">iGoal · Webserver do gateway</span><a id="efull" href="./webserver.html" target="_blank" rel="noopener">Abrir em página inteira ↗</a></div>
+  <header>
+    <img class="hlogo" src="marca/logo-igoal-branco.png" alt="iGoal Tecnologia">
+    <div class="eyebrow">Gateway iG9K · CEL / ETH</div>
+    <h1>Webserver do Gateway</h1>
+    <p class="sub">Simulação da página de configuração do gateway. Faça cada passo aqui como faria no equipamento: as telas, os menus e os campos respondem aos seus cliques. Nada é enviado para nenhum equipamento.</p>
+  </header>
+  <nav class="trilhas" aria-label="Escolha o procedimento">
+    <button type="button" data-tr="acesso" aria-pressed="true"><span class="n">01</span>Acessar o webserver</button>
+    <button type="button" data-tr="rede" aria-pressed="false"><span class="n">02</span>Configurações de rede</button>
+    <span class="modo" role="group" aria-label="Como ver"><button type="button" data-modo="sim" aria-pressed="true">Simulador</button><button type="button" data-modo="video" aria-pressed="false">▶ Vídeo</button></span>
+  </nav>
+  <div class="app">
+    <div class="stage" id="stage" aria-live="polite"></div>
+    <aside class="panel">
+      <div><h2 id="tTit">Passo a passo</h2><div class="pbar" style="margin-top:8px"><i id="pb"></i></div></div>
+      <ol class="steps" id="steps"></ol>
+      <div id="fim" hidden></div>
+      <div class="help" id="help"></div>
+      <div class="acts"><button type="button" class="btn" id="skip">Fazer este passo por mim</button><button type="button" class="btn" id="restart">Recomeçar</button></div>
+    </aside>
+  </div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const EMBED=(()=>{try{return new URLSearchParams(location.search).has('embed')}catch(e){return false}})();
+if(EMBED){
+  document.documentElement.classList.add('embed');
+  try{if(new URLSearchParams(location.search).has('home'))document.documentElement.classList.add('inhome')}catch(e){}
+  const sendH=()=>{try{parent.postMessage({igoalGuiaHeight:Math.ceil(document.querySelector('.wrap').getBoundingClientRect().height)+4},'*')}catch(e){}};
+  try{new ResizeObserver(sendH).observe(document.querySelector('.wrap'))}catch(e){}
+  addEventListener('load',sendH);setTimeout(sendH,300);
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SERIAL='24010057';                 // número de série de exemplo (fictício)
+const SSID='IG9KCEL_'+SERIAL;
+const LOGO='marca/logo-igoal-branco.png';
+const isIP=v=>/^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(String(v).trim());
+
+/* ajuda de cada campo (aparece no painel ao passar o mouse, focar ou clicar no "?") */
+const AJUDA={
+  modelo:'<b>Modelo</b> · IG9KCEL é o gateway com rede celular e Ethernet.',
+  serie:'<b>Número de série</b> · o mesmo da etiqueta. Também é a senha do Wi-Fi do gateway.',
+  firmware:'<b>Firmware</b> · versão do programa do gateway. O suporte pode pedir esse número.',
+  hardware:'<b>Hardware</b> · revisão da placa.',
+  data:'<b>Data/Hora</b> · relógio do gateway em UTC−03. Os dados enviados à DEx usam esse horário.',
+  rede:'<b>Rede</b> · se o gateway tem uma rede ativa (celular, Wi-Fi ou Ethernet).',
+  cloud:'<b>Cloud</b> · se o gateway está falando com a plataforma DEx. Fica verde quando a rede primária está configurada e com acesso à internet.',
+  modbus:'<b>Modbus Comm</b> · se há comunicação com os medidores ligados no RS485 ou na Ethernet.',
+  eth:'<b>Interface Ethernet</b> · estado da porta RJ45 e o IP que ela tem agora.',
+  prim:'<b>Rede primária</b> · é a rede que envia os dados para a nuvem. As outras continuam ativas, mas só a primária fala com a DEx. Na maioria das instalações é <b>Celular</b>.',
+  celAt:'<b>Ativar rede celular</b> · liga o modem do chip M2M.',
+  apn:'<b>APN</b> · endereço da rede de dados da operadora do chip. Vem junto com o chip (por exemplo, o APN informado pela operadora ou pela iGoal).',
+  usr:'<b>Usuário e senha do APN</b> · só preencha se a operadora pedir. Na maioria dos chips M2M fica em branco.',
+  pdp:'<b>PDP Type</b> · tipo de endereço da rede celular. Deixe IPv4.',
+  auth:'<b>Auth</b> · tipo de autenticação do APN. Deixe PAP, a não ser que a operadora indique outro.',
+  wifiAt:'<b>Ativar Wi-Fi</b> · conecta o gateway a um roteador do local.',
+  ssid:'<b>Nome da rede</b> · clique em Buscar para ver as redes que o gateway enxerga e escolha a do local.',
+  wpw:'<b>Senha</b> · a senha do Wi-Fi do local.',
+  dhcpW:'<b>DHCP</b> · deixe marcado: o roteador dá o IP para o gateway.',
+  ethAt:'<b>Ativar Ethernet</b> · usa a porta RJ45, por exemplo para ler equipamentos Modbus TCP.',
+  dhcpE:'<b>DHCP na Ethernet</b> · desmarque para usar um IP fixo, que é o mais comum quando o gateway fica na rede de equipamentos.',
+  ip:'<b>IP fixo</b> · o endereço do gateway nessa rede. Precisa estar livre e na mesma faixa dos equipamentos (ex.: 192.168.0.24).',
+  gw:'<b>Gateway</b> · o endereço do roteador da rede (ex.: 192.168.0.1).',
+  mask:'<b>Máscara</b> · normalmente 255.255.255.0.',
+  dns:'<b>DNS</b> · servidor de nomes. Pode usar 1.1.1.1 ou 8.8.8.8.',
+  salvar:'<b>Salvar</b> · as configurações são aplicadas na hora, sem reiniciar o gateway.'
+};
+
+/* estado */
+let TR='acesso', S;
+function novoEstado(tr){
+  const base={energ:false,boot:0,netSel:false,pwOk:false,conectado:false,url:'',aberto:false,page:'id',viuAjuda:false,
+    cfg:{prim:'',celAt:false,apn:'',usr:'',senha:'',pdp:'IPv4',auth:'PAP',wifiAt:false,ssid:'',wpw:'',dhcpW:true,ethAt:true,dhcpE:true,ip:'',gw:'',mask:'',dns:'1.1.1.1'},
+    scan:false,salvo:false,erro:'',wifiPulado:false,pwTry:''};
+  if(tr==='rede')Object.assign(base,{energ:true,boot:1,netSel:true,pwOk:true,conectado:true,url:'169.254.0.10',aberto:true,page:'id',viuAjuda:true});
+  return base;
+}
+
+/* roteiros: cada passo tem um teste; o passo atual é o primeiro que ainda não passou */
+const TRILHAS={
+  acesso:{tit:'Acessar o webserver',steps:[
+    {t:'Energize o gateway',d:'Clique em Energizar e espere o gateway iniciar (no equipamento leva cerca de 40 segundos).',ok:()=>S.boot>=1,auto:()=>{energizar(true)}},
+    {t:'Escolha o Wi-Fi do gateway',d:'Na lista de redes, escolha '+SSID+'. O final do nome é o número de série.',ok:()=>S.netSel,auto:()=>{S.netSel=true}},
+    {t:'Digite a senha e conecte',d:'A senha é o número de série da etiqueta: '+SERIAL+'.',ok:()=>S.conectado,auto:()=>{S.pwTry=SERIAL;S.pwOk=true;S.conectado=true}},
+    {t:'Abra 169.254.0.10 no navegador',d:'Digite o endereço na barra do navegador e tecle Enter.',ok:()=>S.aberto,auto:()=>{S.url='169.254.0.10';S.aberto=true}},
+    {t:'Confira a tela de Identificação',d:'Clique no "?" de um campo para ver o que ele mostra. Rede, Cloud e Modbus indicam se está tudo comunicando.',ok:()=>S.viuAjuda,auto:()=>{S.viuAjuda=true;mostrarAjuda('cloud')}}
+  ]},
+  rede:{tit:'Configurações de rede',steps:[
+    {t:'Abra Configurações de Rede',d:'No menu lateral do webserver, clique em Configurações de Rede.',ok:()=>S.page==='rede'||S.salvo,auto:()=>{S.page='rede'}},
+    {t:'Rede primária: Celular',d:'Escolha a rede que vai enviar os dados para a nuvem. Na maioria das instalações é Celular.',ok:()=>!!S.cfg.prim,auto:()=>{S.page='rede';S.cfg.prim='Celular'}},
+    {t:'Ative a rede celular e informe o APN',d:'Marque Ativar rede celular e digite o APN da operadora do chip.',ok:()=>(S.cfg.celAt&&S.cfg.apn.trim())||(S.cfg.prim&&S.cfg.prim!=='Celular'),auto:()=>{S.page='rede';S.cfg.celAt=true;if(!S.cfg.apn)S.cfg.apn='apn.operadora.com.br'}},
+    {t:'Wi-Fi do local',opt:true,d:'Marque Ativar Wi-Fi, clique em Buscar, escolha a rede e digite a senha. Deixe o DHCP marcado. Se não for usar Wi-Fi, pule este passo.',ok:()=>S.wifiPulado||(S.cfg.wifiAt&&S.cfg.ssid&&S.cfg.wpw),auto:()=>{S.wifiPulado=true}},
+    {t:'Ethernet com IP fixo',d:'Desmarque o DHCP da Ethernet e informe IP, gateway, máscara e DNS.',ok:()=>!S.cfg.ethAt||(!S.cfg.dhcpE&&isIP(S.cfg.ip)&&isIP(S.cfg.gw)&&isIP(S.cfg.mask)&&isIP(S.cfg.dns)),auto:()=>{S.page='rede';Object.assign(S.cfg,{ethAt:true,dhcpE:false,ip:'192.168.0.24',gw:'192.168.0.1',mask:'255.255.255.0',dns:'1.1.1.1'})}},
+    {t:'Salve as configurações',d:'Clique em Salvar no fim da página. As configurações valem na hora.',ok:()=>S.salvo,auto:()=>{S.page='rede';salvar(true)}}
+  ]}
+};
+const passoAtual=()=>{const st=TRILHAS[TR].steps;const i=st.findIndex(s=>!s.ok());return i<0?st.length:i;};
+
+/* ações */
+let bootT=null;
+function energizar(rapido){
+  if(S.energ&&!rapido)return;S.energ=true;clearInterval(bootT);
+  const t0=performance.now(),dur=rapido?400:3500;
+  bootT=setInterval(()=>{S.boot=Math.min(1,(performance.now()-t0)/dur);if(S.boot>=1)clearInterval(bootT);draw();},80);
+}
+function salvar(auto){
+  const c=S.cfg;S.erro='';
+  if(!c.prim)S.erro='Escolha a rede primária.';
+  else if(c.prim==='Celular'&&(!c.celAt||!c.apn.trim()))S.erro='A rede primária é Celular: ative a rede celular e informe o APN.';
+  else if(c.prim==='Wi-Fi'&&!(c.wifiAt&&c.ssid&&c.wpw))S.erro='A rede primária é Wi-Fi: ative o Wi-Fi, escolha a rede e informe a senha.';
+  else if(c.wifiAt&&(!c.ssid||!c.wpw))S.erro='Wi-Fi ativado sem rede ou senha. Escolha a rede e informe a senha, ou desmarque Ativar Wi-Fi.';
+  else if(c.ethAt&&!c.dhcpE&&![c.ip,c.gw,c.mask,c.dns].every(isIP))S.erro='Ethernet com IP fixo: confira IP, gateway, máscara e DNS (formato 0.0.0.0).';
+  else if(c.prim==='Ethernet'&&!c.ethAt)S.erro='A rede primária é Ethernet: ative a Ethernet.';
+  if(!S.erro){S.salvo=true;if(c.wifiAt)S.wifiPulado=true;}
+  if(!auto)draw();
+}
+function mostrarAjuda(k){if(AJUDA[k]){S.ajuda=k;$('help').innerHTML=AJUDA[k];}}
+
+/* desenho */
+function draw(){
+  const st=TRILHAS[TR].steps,cur=passoAtual();S._cur=cur;
+  $('tTit').textContent=TRILHAS[TR].tit;
+  $('pb').style.width=(cur/st.length*100)+'%';
+  $('steps').innerHTML=st.map((s,i)=>`<li class="${i<cur||s.ok()?'ok':''} ${i===cur?'cur':''} ${s.opt?'opt':''}"><span class="k">${s.ok()?'✓':String(i+1).padStart(2,'0')}</span><div><b>${esc(s.t)}</b><span class="d">${esc(s.d)}</span></div></li>`).join('');
+  $('skip').hidden=cur>=st.length;
+  $('skip').textContent=st[cur]&&st[cur].opt?'Pular este passo':'Fazer este passo por mim';
+  $('fim').hidden=cur<st.length;
+  if(cur>=st.length){$('fim').innerHTML=TR==='acesso'
+    ?'<div class="done"><b>Pronto, você está no webserver.</b>Pelo menu lateral você chega às configurações de rede, ao modo de operação e aos logs. Próximo: <a href="#rede" style="color:var(--accent)">Configurações de rede</a>.</div>'
+    :'<div class="done"><b>Configurações salvas.</b>As três redes seguem ativas; só a primária fala com a nuvem. Com o computador na mesma rede da Ethernet, o webserver passa a abrir pelo IP fixo, no lugar de 169.254.0.10.</div>';}
+  if(cur<st.length&&!S.ajuda)$('help').innerHTML='<b>Dica:</b> o próximo lugar para clicar pisca em verde. Passe o mouse sobre um campo para ver para que ele serve.';
+  desenharPalco(cur);
+}
+function desenharPalco(cur){
+  const g=$('stage');const foco=document.activeElement&&document.activeElement.id;const selS=document.activeElement&&document.activeElement.selectionStart;
+  const w0=g.querySelector('.wsm'),sc=w0?w0.scrollTop:0,pg0=S._pg;S._pg=S.page;
+  if(!S.conectado){g.innerHTML=cenaGw();}
+  else g.innerHTML=cenaBrowser(cur);
+  ligar(cur);
+  const w1=g.querySelector('.wsm');if(w1){w1.scrollTop=pg0===S.page?sc:0;const p=w1.querySelector('.pulse');if(p){const a=p.getBoundingClientRect(),b=w1.getBoundingClientRect();if(a.top<b.top+10||a.bottom>b.bottom-10)w1.scrollTop+=a.top-b.top-b.height/2;}}
+  if(foco&&$(foco)){const e=$(foco);e.focus({preventScroll:true});try{if(selS!=null)e.setSelectionRange(selS,selS)}catch(x){}}
+}
+function cenaGw(){
+  const b=S.boot,pronto=b>=1;
+  const st=!S.energ?'desligado':!pronto?'iniciando… '+Math.round(b*40)+' s':'Wi-Fi do gateway ativo';
+  let h=`<div class="sc-gw"><div style="display:grid;gap:12px;justify-items:center">
+    <div class="gw"><div class="top"><img src="${LOGO}" alt="iGoal"><div class="leds">
+      <span class="led ${S.energ?'on':''}"><i></i>PWR</span><span class="led ${pronto?'on':S.energ?'blink':''}"><i></i>LINK</span><span class="led ${pronto?'on':''}"><i></i>WI-FI</span></div></div>
+      <div class="mod">IG9KCEL</div><div class="st">${esc(st)}</div><div class="bar"><i style="width:${b*100}%"></i></div></div>
+    ${S.energ?'':'<button type="button" class="btn pri" id="bEnerg">Energizar o gateway</button>'}
+    ${S.energ&&!pronto?'<div style="color:var(--muted);font-size:12px">tempo acelerado na simulação</div>':''}
+  </div>
+  <div class="etq ${pronto&&S.netSel&&!S.conectado?'hl':''}"><div style="display:flex;justify-content:space-between"><span>MODELO</span><span>IG9KCEL</span></div><div class="bc"></div><span>Nº DE SÉRIE</span><b>${SERIAL}</b></div>`;
+  if(pronto){
+    h+=`<div class="wifi"><div class="wh">Redes Wi-Fi<span>2,4 GHz</span></div>
+      <button type="button" class="net" aria-disabled="true">EMPRESA_ESCRITORIO<small>protegida</small></button>
+      <button type="button" class="net ${S.netSel?'sel':''}" id="nGw">${SSID}<small>protegida</small></button>`;
+    if(S.netSel)h+=`<div class="pw"><label for="pwIn">Senha da rede</label><div class="row"><input id="pwIn" type="text" autocomplete="off" value="${esc(S.pwTry)}" placeholder="número de série"><button type="button" id="bCon">Conectar</button></div>${S.pwErr?'<span class="err">Senha incorreta. Use o número de série da etiqueta.</span>':''}</div>`;
+    h+=`<button type="button" class="net" aria-disabled="true">SALA_TECNICA_5G<small>protegida</small></button><button type="button" class="net" aria-disabled="true">VISITANTES<small>aberta</small></button>
+      <div class="wnote">No notebook ou no celular, abra a lista de redes Wi-Fi.</div></div>`;
+  }
+  return h+'</div>';
+}
+function cenaBrowser(cur){
+  let h=`<div class="brw"><div class="bbar"><span class="dots"><i></i><i></i><i></i></span><div class="url"><span style="color:#8DA3B5;font-size:12px">🔒︎</span><input id="urlIn" type="text" value="${esc(S.url)}" placeholder="Digite o endereço" autocomplete="off" spellcheck="false"><button type="button" class="go" id="bGo">Ir</button></div></div><div class="bbody">`;
+  if(!S.aberto){
+    h+=`<div class="bblank">${S.urlErr?'<div><b style="color:#b3261e">Não foi possível abrir '+esc(S.urlErr)+'</b><br>Confira o endereço: <code>169.254.0.10</code>. O computador precisa estar no Wi-Fi do gateway.</div>':'Conectado a <b style="font-family:var(--font-mono);margin:0 4px">'+SSID+'</b>. Agora digite o endereço do webserver.'}</div>`;
+    return h+'</div></div>';
+  }
+  const menu=[['id','Identificação'],['rede','Configurações de Rede'],['op','Modo de Operação'],['drv','Criador de Drivers'],['upd','Atualizações Remotas'],['mon','Monitor de Dispositivos'],['log','Logs']];
+  h+=`<nav class="wsn" aria-label="Menu do webserver"><div class="lg"><img src="${LOGO}" alt="iGoal"></div>${menu.map(([k,n])=>`<button type="button" data-pg="${k}" ${k==='id'||k==='rede'?'':'aria-disabled="true" title="Fora deste guia por enquanto"'} aria-current="${S.page===k}"><i></i>${n}</button>`).join('')}</nav><div class="wsm">`;
+  h+=S.page==='rede'?telaRede():telaId();
+  return h+'</div></div></div>';
+}
+const linha=(k,rot,campo)=>`<div class="fr" data-h="${k}"><label>${rot}</label>${campo}<button type="button" class="q" data-q="${k}" aria-label="O que é ${esc(rot)}">?</button></div>`;
+const ro=v=>`<div class="ro">${v}</div>`;
+function telaId(){
+  const nuvem=S.salvo&&TR==='rede';
+  const ip=S.salvo&&S.cfg.ethAt&&!S.cfg.dhcpE?S.cfg.ip:'192.168.0.112';
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  return `<h3>Identificação</h3><div class="blk"><h4>Status</h4>
+    ${linha('modelo','Modelo',ro('IG9KCEL'))}${linha('serie','Número de série',ro(SERIAL))}${linha('firmware','Firmware',ro('2.2.14'))}${linha('hardware','Hardware',ro('1.0.1'))}
+    ${linha('data','Data/Hora UTC-03',ro(p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' · '+p(d.getHours())+':'+p(d.getMinutes())))}
+    ${linha('rede','Rede','<span class="stt g"><i></i>Conectado</span>')}
+    ${linha('cloud','Cloud',nuvem?'<span class="stt g"><i></i>Conectado</span>':'<span class="stt r"><i></i>Desconectado</span>')}
+    ${linha('modbus','Modbus Comm','<span class="stt n"><i></i>Desativado</span>')}</div>
+    <div class="blk"><h4>Interface Ethernet</h4>${linha('eth','Status',ro('Conectada'))}${linha('eth','IP',ro(ip))}</div>`;
+}
+function telaRede(){
+  const c=S.cfg,dis=b=>b?'':' disabled',chk=b=>b?' checked':'';
+  const inp=(id,v,en,ph,cls)=>`<input type="text" id="${id}" value="${esc(v)}"${dis(en)} placeholder="${ph||''}" autocomplete="off" spellcheck="false" class="${cls||''}">`;
+  const badIP=(v,en)=>en&&v&&!isIP(v)?'bad':'';
+  let h=`<h3>Configurações de Rede</h3>
+  <div class="blk"><h4>Rede Primária<em>envia os dados para a nuvem</em></h4>${linha('prim','Tipo de conexão',`<select id="cPrim"><option value=""${c.prim?'':' selected'}>Selecione…</option>${['Celular','Wi-Fi','Ethernet'].map(o=>`<option${c.prim===o?' selected':''}>${o}</option>`).join('')}</select>`)}</div>
+  <div class="blk"><h4>Rede Celular</h4>
+    ${linha('celAt','Ativar rede celular',`<input type="checkbox" id="cCelAt"${chk(c.celAt)}>`)}
+    ${linha('apn','APN',inp('cApn',c.apn,c.celAt,'apn da operadora'))}
+    ${linha('usr','Usuário',inp('cUsr',c.usr,c.celAt))}${linha('usr','Senha',`<input type="password" id="cSen" value="${esc(c.senha)}"${dis(c.celAt)}>`)}
+    ${linha('pdp','PDP Type',`<select id="cPdp"${dis(c.celAt)}><option${c.pdp==='IPv4'?' selected':''}>IPv4</option><option${c.pdp==='IPv6'?' selected':''}>IPv6</option></select>`)}
+    ${linha('auth','Auth',`<select id="cAuth"${dis(c.celAt)}>${['PAP','CHAP','Nenhuma'].map(o=>`<option${c.auth===o?' selected':''}>${o}</option>`).join('')}</select>`)}</div>
+  <div class="blk"><h4>Rede Wi-Fi</h4>
+    ${linha('wifiAt','Ativar Wi-Fi',`<input type="checkbox" id="cWiAt"${chk(c.wifiAt)}>`)}
+    ${linha('ssid','Nome da rede',`<div class="ssw">${inp('cSsid',c.ssid,c.wifiAt,'clique em Buscar')}<button type="button" class="scan" id="bScan"${dis(c.wifiAt)}>Buscar</button></div>`)}
+    ${S.scan&&c.wifiAt?`<div class="slist">${[['EMPRESA_ESCRITORIO','forte'],['SALA_TECNICA_2G','média'],['VISITANTES','fraca']].map(([n,f])=>`<button type="button" data-ssid="${n}">${n}<small>${f}</small></button>`).join('')}</div>`:''}
+    ${linha('wpw','Senha',`<input type="password" id="cWpw" value="${esc(c.wpw)}"${dis(c.wifiAt)} placeholder="senha do Wi-Fi do local">`)}
+    ${linha('dhcpW','DHCP',`<input type="checkbox" id="cDhW"${chk(c.dhcpW)}${dis(c.wifiAt)}>`)}
+    ${['IP fixo','Gateway','Máscara'].map((r,i)=>linha(['ip','gw','mask'][i],r,inp('cW'+i,'',c.wifiAt&&!c.dhcpW,'0.0.0.0'))).join('')}</div>
+  <div class="blk"><h4>Rede Ethernet</h4>
+    ${linha('ethAt','Ativar Ethernet',`<input type="checkbox" id="cEtAt"${chk(c.ethAt)}>`)}
+    ${linha('dhcpE','DHCP',`<input type="checkbox" id="cDhE"${chk(c.dhcpE)}${dis(c.ethAt)}>`)}
+    ${linha('ip','IP fixo',inp('cIp',c.ip,c.ethAt&&!c.dhcpE,'192.168.0.24',badIP(c.ip,c.ethAt&&!c.dhcpE)))}
+    ${linha('gw','Gateway',inp('cGw',c.gw,c.ethAt&&!c.dhcpE,'192.168.0.1',badIP(c.gw,c.ethAt&&!c.dhcpE)))}
+    ${linha('mask','Máscara',inp('cMask',c.mask,c.ethAt&&!c.dhcpE,'255.255.255.0',badIP(c.mask,c.ethAt&&!c.dhcpE)))}
+    ${linha('dns','DNS',inp('cDns',c.dns,c.ethAt,'1.1.1.1',badIP(c.dns,c.ethAt)))}</div>
+  <div class="blk"><h4>Salvar Configurações</h4>${S.erro?`<div class="toast bad">${esc(S.erro)}</div>`:''}${S.salvo?'<div class="toast ok">✓ Configurações salvas e aplicadas.</div>':''}
+    ${S.salvo?`<div class="resumo"><div><b>Rede primária</b>${esc(c.prim)} → nuvem</div><div><b>Wi-Fi</b>${c.wifiAt?esc(c.ssid)+' · '+(c.dhcpW?'IP do roteador':'IP fixo'):'desativado'}</div><div><b>Ethernet</b>${c.ethAt?(c.dhcpE?'IP do roteador':'<code>'+esc(c.ip)+'</code>'):'desativada'}</div></div>`:''}
+    <div class="save"><button type="button" id="bSave">Salvar</button></div></div>`;
+  return h;
+}
+
+/* eventos e realce */
+function ligar(cur){
+  const on=(id,ev,fn)=>{const e=$(id);if(e)e.addEventListener(ev,fn);};
+  const pul=id=>{const e=typeof id==='string'?$(id):id;if(e)e.classList.add('pulse');};
+  on('bEnerg','click',()=>energizar(false));
+  on('nGw','click',()=>{S.netSel=true;draw();setTimeout(()=>$('pwIn')&&$('pwIn').focus(),0);});
+  on('pwIn','input',e=>{S.pwTry=e.target.value;S.pwErr=false;});
+  const conectar=()=>{if(S.pwTry.trim()===SERIAL){S.pwOk=true;S.conectado=true;S.pwErr=false;draw();setTimeout(()=>$('urlIn')&&$('urlIn').focus(),0);}else{S.pwErr=true;draw();}};
+  on('bCon','click',conectar);on('pwIn','keydown',e=>{if(e.key==='Enter')conectar();});
+  const abrir=()=>{const v=S.url.trim().replace(/^https?:\/\//,'').replace(/\/$/,'');if(v==='169.254.0.10'){S.aberto=true;S.urlErr='';S.page='id';}else{S.aberto=false;S.urlErr=v||' ';}draw();};
+  on('urlIn','input',e=>{S.url=e.target.value;});on('urlIn','keydown',e=>{if(e.key==='Enter')abrir();});on('bGo','click',abrir);
+  document.querySelectorAll('.wsn button[data-pg]').forEach(b=>b.addEventListener('click',()=>{if(b.getAttribute('aria-disabled')==='true'){$('help').innerHTML='<b>'+esc(b.textContent)+'</b> · esta tela ainda não está no guia.';return;}S.page=b.dataset.pg;S.ajuda='';draw();}));
+  document.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>{mostrarAjuda(b.dataset.q);S.viuAjuda=true;draw();mostrarAjuda(b.dataset.q);}));
+  document.querySelectorAll('.fr[data-h]').forEach(r=>{r.addEventListener('mouseenter',()=>mostrarAjuda(r.dataset.h));r.addEventListener('focusin',()=>mostrarAjuda(r.dataset.h));});
+  const c=S.cfg,set=(id,k,ev,tr)=>on(id,ev||'input',e=>{c[k]=tr?tr(e.target):e.target.value;S.salvo=false;S.erro='';if(ev==='change')draw();else atualizaPassos();});
+  set('cPrim','prim','change');set('cCelAt','celAt','change',t=>t.checked);set('cApn','apn');set('cUsr','usr');set('cSen','senha');set('cPdp','pdp','change');set('cAuth','auth','change');
+  set('cWiAt','wifiAt','change',t=>t.checked);set('cSsid','ssid');set('cWpw','wpw');set('cDhW','dhcpW','change',t=>t.checked);
+  set('cEtAt','ethAt','change',t=>t.checked);set('cDhE','dhcpE','change',t=>t.checked);
+  ['cIp','cGw','cMask','cDns'].forEach((id,i)=>on(id,'input',e=>{c[['ip','gw','mask','dns'][i]]=e.target.value;S.salvo=false;S.erro='';e.target.classList.toggle('bad',!!e.target.value&&!isIP(e.target.value));atualizaPassos();}));
+  on('bScan','click',()=>{S.scan=true;draw();});
+  document.querySelectorAll('[data-ssid]').forEach(b=>b.addEventListener('click',()=>{c.ssid=b.dataset.ssid;S.scan=false;S.salvo=false;draw();setTimeout(()=>$('cWpw')&&$('cWpw').focus(),0);}));
+  on('bSave','click',()=>salvar(false));
+  // realce do próximo clique
+  if(TR==='acesso'){if(cur===0)pul('bEnerg');if(cur===1)pul('nGw');if(cur===2)pul('pwIn');if(cur===3)pul('urlIn');if(cur===4)pul(document.querySelector('[data-q="cloud"]'));}
+  else{
+    if(cur===0)pul(document.querySelector('.wsn button[data-pg="rede"]'));
+    if(S.page==='rede'){if(cur===1)pul('cPrim');if(cur===2)pul(S.cfg.celAt?'cApn':'cCelAt');if(cur===3)pul(!S.cfg.wifiAt?'cWiAt':!S.cfg.ssid?'bScan':'cWpw');if(cur===4)pul(S.cfg.dhcpE?'cDhE':['cIp','cGw','cMask','cDns'].find((id,i)=>!isIP(S.cfg[['ip','gw','mask','dns'][i]])));if(cur===5)pul('bSave');}
+  }
+}
+/* durante a digitação só o painel de passos muda (o palco não é redesenhado, para não perder o cursor) */
+function atualizaPassos(){const before=S._cur;const cur=passoAtual();if(before!==cur){S._cur=cur;draw();return;}
+  const st=TRILHAS[TR].steps;$('pb').style.width=(cur/st.length*100)+'%';}
+
+/* modo vídeo: o mesmo procedimento gravado, com capítulos clicáveis */
+const VIDEOS={
+  acesso:{src:'video/ig9k-acesso-webserver.mp4',cap:[[0,'Abertura'],[2,'Energize o gateway e aguarde cerca de 40 s'],[7,'Rede IG9KCEL_<série>; a senha é o número de série'],[12,'Conecte o notebook ou o celular nessa rede'],[20,'No navegador, digite 169.254.0.10'],[25,'A Identificação mostra o status do equipamento'],[30,'Resumo']]},
+  rede:{src:'video/ig9k-configuracoes-de-rede.mp4',cap:[[0,'Webserver aberto em 169.254.0.10'],[3,'Abra Configurações de Rede'],[7,'O gateway usa celular, Wi-Fi e Ethernet ao mesmo tempo'],[12,'Rede primária: Celular, a que envia para a nuvem'],[20,'Ative a rede celular e informe o APN'],[25,'Wi-Fi: busque a rede e informe a senha (DHCP marcado)'],[32,'Ethernet: desmarque o DHCP e informe IP, gateway, máscara e DNS'],[37,'Salve: as configurações valem na hora'],[42,'As três redes seguem ativas; só a primária fala com a nuvem']]}
+};
+let MODO='sim';
+function desenharVideo(){
+  const V=VIDEOS[TR];
+  $('stage').innerHTML=`<div class="vid"><video id="vd" controls playsinline preload="metadata" poster="${V.src.replace('.mp4','.jpg')}" src="${V.src}"></video></div>`;
+  $('tTit').textContent=TRILHAS[TR].tit+' · vídeo';$('pb').style.width='0';
+  $('steps').className='steps caps';
+  $('steps').innerHTML=V.cap.map(([s,t],i)=>`<li data-t="${s}" tabindex="0"><span class="k">${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</span><div><b>${esc(t)}</b></div></li>`).join('');
+  $('fim').hidden=true;$('skip').hidden=true;$('restart').hidden=true;
+  $('help').innerHTML='Clique num capítulo para pular até ele. <b>Prefere fazer?</b> Use o <a href="#" id="toSim" style="color:var(--accent)">simulador</a>: as mesmas telas, respondendo aos seus cliques.';
+  const vd=$('vd'),lis=[...$('steps').children];
+  lis.forEach(li=>{const go=()=>{vd.currentTime=+li.dataset.t+.05;vd.play().catch(()=>{});};li.addEventListener('click',go);li.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});});
+  vd.addEventListener('timeupdate',()=>{const t=vd.currentTime;let k=0;V.cap.forEach(([s],i)=>{if(t>=s)k=i;});lis.forEach((li,i)=>li.classList.toggle('cur',i===k));$('pb').style.width=(vd.duration?t/vd.duration*100:0)+'%';});
+  $('toSim').addEventListener('click',e=>{e.preventDefault();setModo('sim');});
+}
+function setModo(m){
+  MODO=m==='video'?'video':'sim';
+  document.querySelectorAll('[data-modo]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.modo===MODO));
+  $('restart').hidden=false;$('steps').className='steps';
+  if(MODO==='video')desenharVideo();else{S.ajuda='';draw();}
+}
+document.querySelectorAll('[data-modo]').forEach(b=>b.addEventListener('click',()=>setModo(b.dataset.modo)));
+
+function trilha(tr,keepHash){
+  TR=TRILHAS[tr]?tr:'acesso';S=novoEstado(TR);S._cur=0;clearInterval(bootT);
+  if(MODO==='video'){document.querySelectorAll('.trilhas [data-tr]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tr===TR));if(!keepHash&&location.hash!=='#'+TR)history.replaceState(null,'','#'+TR);desenharVideo();return;}
+  document.querySelectorAll('.trilhas [data-tr]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tr===TR));
+  if(!keepHash&&location.hash!=='#'+TR)history.replaceState(null,'','#'+TR);
+  draw();
+}
+document.querySelectorAll('.trilhas [data-tr]').forEach(b=>b.addEventListener('click',()=>trilha(b.dataset.tr)));
+$('restart').addEventListener('click',()=>trilha(TR));
+$('skip').addEventListener('click',()=>{const st=TRILHAS[TR].steps,cur=passoAtual();if(st[cur]){st[cur].auto();S.ajuda='';draw();}});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TRILHAS[h]&&h!==TR)trilha(h,true);});
+trilha(location.hash.slice(1),true);
+</script>
+</body>
+</html>

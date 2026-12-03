@@ -34,6 +34,13 @@ h3{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.14e
 .prod .pk{font:700 12px var(--display);letter-spacing:.2em;text-transform:uppercase;color:var(--lime)}
 .prod h2{font-size:30px}
 .prod .pd{margin:0;color:#c3d1dc;font-size:14px;max-width:56ch}
+.subsw{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line-2);border-radius:999px;background:var(--panel-2);justify-self:start;margin:2px 0 4px}
+.subsw button{all:unset;cursor:pointer;border-radius:999px;padding:5px 14px;display:inline-flex;gap:7px;align-items:baseline;color:var(--fg)}
+.subsw button b{font:700 15px var(--display);letter-spacing:.04em}
+.subsw button small{font-size:11.5px;color:var(--muted)}
+.subsw button[aria-pressed=true]{background:var(--lime);color:#08131E}
+.subsw button[aria-pressed=true] small{color:#0B2A44}
+.subsw button:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
 .plinks{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .plinks button{font-size:13px;padding:6px 11px;border-radius:999px}
 .plinks button .n{font-family:var(--mono);color:var(--lime);margin-right:6px}
@@ -910,9 +917,12 @@ const GUIDES=[
   {id:"alimentacao",grp:"gw",name:"Alimentação do Gateway",tag:"9 a 30 Vcc · bornes 3 e 4",d:"Primeiro passo de toda instalação.",build:buildPower},
   {id:"concessionaria",grp:"gw",name:"Medidor da Concessionária",tag:"SSU · bornes 1 e 2 (SU+ / SU−)",d:"Saída Serial de Usuário na lateral do painel até o gateway.",build:buildUtil},
   {id:"multimedidor",grp:"gw",name:"Multimedidor RS485",tag:"RS485 · bornes 9 · 10 · 11",d:"Um ou vários medidores em varal no mesmo barramento.",build:buildMulti},
+  {id:"rs485-varal-video",grp:"gw",name:"RS485 em Varal · vídeo",tag:"Vídeo · 45 s · boas práticas",d:"Topologia, terminação, endereços e o teste de A–B, em vídeo com capítulos.",ext:"video.html#rs485-em-varal"},
   {id:"temperatura",grp:"gw",name:"Sensor de Temperatura",tag:"RS485 · bornes 9 · 10 · 11",d:"Sensor Modbus com alimentação própria.",build:buildTemp},
   {id:"modbus-tcp",grp:"gw",name:"Equipamento Modbus TCP",tag:"Ethernet · porta RJ45",d:"Inversor, medidor ou CLP pela rede.",build:buildTcp},
   {id:"esquema-ligacao",grp:"gw",name:"Esquema de Ligação",tag:"Gateway no trilho DIN · bornes 1 a 16",d:"O gateway em 3D: escolha a ligação e veja cada fio no seu borne.",ext:"gateway-3d.html"},
+  {id:"webserver-acesso",grp:"gw",sub:"ws",name:"Acessar o Webserver",tag:"Wi-Fi do gateway · 169.254.0.10",d:"Ligue o gateway, conecte no Wi-Fi dele e abra a página de configuração.",ext:"webserver.html#acesso"},
+  {id:"webserver-rede",grp:"gw",sub:"ws",name:"Configurações de Rede",tag:"Celular · Wi-Fi · Ethernet",d:"Rede primária, APN do chip, Wi-Fi do local e IP fixo na Ethernet.",ext:"webserver.html#rede"},
   {id:"endpoint-lorawan",grp:"ep",name:"iGate LoRa",tag:"Pulso · até 8 medidores",d:"Shaft com 4 apartamentos: 8 medidores de gás e água.",build:buildEndpoint("lora")},
   {id:"endpoint-nbiot",grp:"ep",name:"iGate NB",tag:"Pulso · até 8 medidores",d:"Shaft com 4 apartamentos: 8 medidores, rede NB-IoT.",build:buildEndpoint("nb")},
   {id:"configurar-nb",grp:"ep",name:"Configurar Broker e APN do iGate NB",tag:"iGate NB · conversor FTDI · Chrome ou Edge",d:"Troca o servidor MQTT e a operadora da placa pela serial, direto no navegador.",ext:"configurador/"},
@@ -954,18 +964,29 @@ function callout(s,px,py,lx,ly,title,sub,id,anchor){
   callout(e,190,380,630,560,"LoRaWAN ou NB-IoT","gás e água · até 8 medidores","endpoint-nbiot","end");
 })();
 const cards=$("cards");
+/* Gateway: duas famílias de guias, Ligações (fios e bornes) e Webserver (página de configuração) */
+let gwSub="lig";
+function subSwitch(){const d=document.createElement("div");d.className="subsw";d.setAttribute("role","group");d.setAttribute("aria-label","Tipo de guia do gateway");
+  d.innerHTML=[["lig","Ligações","fios e bornes"],["ws","Webserver","configuração"]].map(([k,n,s])=>`<button type="button" data-sw="${k}" aria-pressed="${k===gwSub}"><b>${n}</b><small>${s}</small></button>`).join("");
+  d.addEventListener("click",e=>{const b=e.target.closest("[data-sw]");if(b)setGwSub(b.dataset.sw);});return d;}
+function setGwSub(s){gwSub=s;document.querySelectorAll("[data-sw]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.sw===s));document.querySelectorAll("[data-sub]").forEach(e=>e.hidden=e.dataset.sub!==s);}
 [["gw","iGate S / S+ · gateway","lGw"],["ep","iGate LoRaWAN / NB-IoT","lEp"]].forEach(([grp,label,lid])=>{
   const box=document.createElement("div");box.className="grp";
-  box.innerHTML=`<h3>${label}</h3>`;const gg=document.createElement("div");gg.className="ggrid";box.appendChild(gg);cards.appendChild(box);
-  GUIDES.filter(g=>g.grp===grp).forEach((g,i)=>{
-    const b=document.createElement("button");b.type="button";b.className="card";b.dataset.id=g.id;
+  box.innerHTML=`<h3>${label}</h3>`;const gg=document.createElement("div");gg.className="ggrid";
+  if(grp==="gw"){box.querySelector("h3").after(subSwitch());$(lid).before(subSwitch());}
+  box.appendChild(gg);cards.appendChild(box);
+  const num={};
+  GUIDES.filter(g=>g.grp===grp).forEach(g=>{
+    const sub=g.sub||(grp==="gw"?"lig":""),i=num[sub]=(num[sub]||0)+1;
+    const b=document.createElement("button");b.type="button";b.className="card";b.dataset.id=g.id;if(sub)b.dataset.sub=sub;
     b.innerHTML=`<span class="tag">${g.tag}</span><b>${g.name}</b><span class="d">${g.d}</span>`;
     b.addEventListener("click",()=>select(g.id,true));gg.appendChild(b);
-    const l=document.createElement("button");l.type="button";l.dataset.id=g.id;l.innerHTML=`<span class="n">${String(i+1).padStart(2,"0")}</span>${g.name}`;
+    const l=document.createElement("button");l.type="button";l.dataset.id=g.id;if(sub)l.dataset.sub=sub;l.innerHTML=`<span class="n">${String(i).padStart(2,"0")}</span>${g.name}`;
     l.addEventListener("click",()=>select(g.id,true));$(lid).appendChild(l);
   });
 });
 
+setGwSub("lig");
 /* ---------- player ---------- */
 const svg=$("scene");
 let G=null,t=0,playing=false,last=null,lastStep=-1,stepBtns=[];
@@ -980,11 +1001,12 @@ let shown=false;
 function reveal(){if(shown)return;shown=true;document.querySelectorAll(".tut").forEach(e=>e.hidden=false);}
 function select(id,play){
   const meta=GUIDES.find(g=>g.id===id)||GUIDES[0];
+  if(meta.grp==="gw")setGwSub(meta.sub||"lig");
   $("ext").hidden=!meta.ext;
   if(meta.ext){
     // tela externa (modelo 3D): ocupa o lugar do player
     shown=true;document.querySelectorAll(".tut").forEach(e=>e.hidden=true);setPlay(false);
-    const f=$("extFrame"),u=meta.ext+"?embed&home";if(f.dataset.u!==u){f.dataset.u=u;f.title=meta.name;f.src=u;}
+    const [ep,eh]=meta.ext.split("#"),f=$("extFrame"),u=ep+"?embed&home"+(eh?"#"+eh:"");if(f.dataset.u!==u){f.dataset.u=u;f.title=meta.name;f.src=u;}
     if(G)G.meta=meta;
     document.querySelectorAll(".card,.plinks button").forEach(c=>c.setAttribute("aria-current",c.dataset.id===meta.id));
     if(location.hash!=="#"+meta.id)history.replaceState(null,"","#"+meta.id);

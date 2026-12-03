@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<link rel="icon" type="image/png" href="marca/favicon-64.png">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vídeo · Guia iGoal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@600;700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Vídeo com capítulos clicáveis. O vídeo é escolhido pela âncora (video.html#rs485-em-varal). */
+:root{--bg:#08131E;--surface:#0E1E2D;--panel-2:#13283B;--line:#1F3A52;--line-2:#2D5273;--ink:#E7EEF4;--muted:#8DA3B5;--accent:#C6F68D;
+  --font-display:"Rajdhani","Arial Narrow",sans-serif;--font-body:"IBM Plex Sans",system-ui,sans-serif;--font-mono:"IBM Plex Mono",ui-monospace,monospace;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font-family:var(--font-body);font-size:15px;line-height:1.45}
+.wrap{max-width:1200px;margin:0 auto;padding:24px 16px 40px;display:grid;gap:16px}
+.eyebrow{font-family:var(--font-display);font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);font-size:13px}
+h1{font-family:var(--font-display);font-weight:700;font-size:clamp(26px,3.6vw,40px);line-height:1;margin:6px 0 6px}
+.sub{margin:0;color:var(--muted);font-size:14px;max-width:75ch}
+.hlogo{display:block;height:34px;width:auto;margin-bottom:18px}
+.ebar{display:none;justify-content:space-between;align-items:center;gap:12px}.ebar a{color:var(--muted);font-size:13px;text-decoration:none}
+html.embed .hlogo{display:none}html.embed .wrap{padding-block:14px 20px;gap:12px}html.embed .ebar{display:flex}
+html.inhome .ebar{display:none}html.inhome .wrap{padding:4px 0 8px}html.embed header .eyebrow{display:none}html.embed h1{font-size:clamp(22px,2.6vw,30px);margin:0 0 4px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+@media (max-width:960px){.app{grid-template-columns:1fr}}
+.vid{border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#000}
+.vid video{display:block;width:100%;height:auto}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px}
+h2{font-family:var(--font-display);font-size:15px;margin:0;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.pbar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}.pbar i{display:block;height:100%;background:var(--accent);width:0}
+.caps{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.caps li{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:start;padding:7px 9px;border-radius:8px;border:1px solid transparent;cursor:pointer;font-size:14px}
+.caps li:hover{border-color:var(--line-2)}
+.caps li .k{font:600 12px var(--font-mono);color:var(--muted);border:1px solid var(--line-2);border-radius:5px;text-align:center;padding:1px 0}
+.caps li.cur{border-color:var(--accent);background:rgba(198,246,141,.06)}.caps li.cur .k{color:var(--accent);border-color:var(--accent)}
+.caps li:focus-visible{outline:2px solid var(--accent)}
+.nota{font-size:13px;color:#c3d1dc;border-left:4px solid var(--accent);background:var(--panel-2);border-radius:8px;padding:10px 12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="ebar"><span class="eyebrow">iGoal · Vídeo</span><a id="efull" href="./video.html" target="_blank" rel="noopener">Abrir em página inteira ↗</a></div>
+  <header>
+    <img class="hlogo" src="marca/logo-igoal-branco.png" alt="iGoal Tecnologia">
+    <div class="eyebrow" id="ey"></div>
+    <h1 id="tt"></h1>
+    <p class="sub" id="sb"></p>
+  </header>
+  <div class="app">
+    <div class="vid"><video id="vd" controls playsinline preload="metadata"></video></div>
+    <aside class="panel">
+      <div><h2>Capítulos</h2><div class="pbar" style="margin-top:8px"><i id="pb"></i></div></div>
+      <ol class="caps" id="caps"></ol>
+      <div class="nota" id="nota"></div>
+    </aside>
+  </div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const EMBED=(()=>{try{return new URLSearchParams(location.search).has('embed')}catch(e){return false}})();
+if(EMBED){
+  document.documentElement.classList.add('embed');
+  try{if(new URLSearchParams(location.search).has('home'))document.documentElement.classList.add('inhome')}catch(e){}
+  const sendH=()=>{try{parent.postMessage({igoalGuiaHeight:Math.ceil(document.querySelector('.wrap').getBoundingClientRect().height)+4},'*')}catch(e){}};
+  try{new ResizeObserver(sendH).observe(document.querySelector('.wrap'))}catch(e){}
+  addEventListener('load',sendH);setTimeout(sendH,300);
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const CAT={
+  'rs485-em-varal':{ey:'Gateway iGate · RS485 / Modbus RTU',t:'RS485 em Varal',sb:'Como ligar vários medidores no mesmo barramento RS485 do iGate sem eco, sem endereço repetido e sem parâmetro trocado.',src:'video/rs485-em-varal.mp4',
+    cap:[[0,'Topologia em varal, iGate na ponta, 120 Ω na outra'],[2,'Errado: ligação em estrela, cada derivação devolve eco'],[10,'Certo: um medidor depois do outro, numa linha só'],[12,'O iGate fica sempre numa das pontas'],[17,'Na ponta oposta, 120 Ω entre A e B'],[20,'A e B em par trançado, mais o GND'],[22,'Cabo blindado: aterre a malha só no iGate'],[25,'Cada medidor com um endereço Modbus só dele (1 a 247)'],[30,'Baud, bits, paridade e stop bits iguais em todos'],[32,'Suba a rede aos poucos: um medidor, confirma, próximo'],[37,'Falhou? Meça A–B em repouso: +0,2 V a +6 V']],
+    nota:'Quer ver cada fio no borne? Abra <b>Multimedidor RS485</b> em Ligações.'}
+};
+function abrir(id){
+  const V=CAT[id]||CAT['rs485-em-varal'];
+  document.title=V.t+' · Guia iGoal';$('ey').textContent=V.ey;$('tt').textContent=V.t;$('sb').textContent=V.sb;$('nota').innerHTML=V.nota;
+  const vd=$('vd');vd.poster=V.src.replace('.mp4','.jpg');vd.src=V.src;
+  $('caps').innerHTML=V.cap.map(([s,t])=>`<li data-t="${s}" tabindex="0"><span class="k">${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</span><span>${esc(t)}</span></li>`).join('');
+  const lis=[...$('caps').children];
+  lis.forEach(li=>{const go=()=>{vd.currentTime=+li.dataset.t+.05;vd.play().catch(()=>{});};li.addEventListener('click',go);li.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});});
+  vd.ontimeupdate=()=>{const t=vd.currentTime;let k=0;V.cap.forEach(([s],i)=>{if(t>=s)k=i;});lis.forEach((li,i)=>li.classList.toggle('cur',i===k));$('pb').style.width=(vd.duration?t/vd.duration*100:0)+'%';};
+  lis[0]&&lis[0].classList.add('cur');
+}
+addEventListener('hashchange',()=>abrir(location.hash.slice(1)));
+abrir(location.hash.slice(1));
+</script>
+</body>
+</html>
