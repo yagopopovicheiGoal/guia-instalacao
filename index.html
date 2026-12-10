@@ -112,7 +112,7 @@ button.primary{background:var(--lime);color:#08131E;border-color:var(--lime);min
 .mbody{display:grid;gap:16px;min-width:0}
 .mbody #pTitle{display:none}
 html.mopen,html.mopen body{overflow:hidden}
-html.embed .modal{position:absolute;bottom:auto;min-height:100%}
+html.embed .modal{position:absolute;bottom:auto;min-height:100%;box-sizing:border-box;overflow:visible;overscroll-behavior:auto}
 html.embed.mopen,html.embed.mopen body{overflow:visible}
 @media (prefers-reduced-motion:no-preference){.mbox{animation:mIn .22s ease-out}@keyframes mIn{from{opacity:0;transform:translateY(14px)}}}
 html.embed .wrap{padding-block:14px 24px;gap:14px}
